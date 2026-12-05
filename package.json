@@ -1,0 +1,23 @@
+{
+  "name": "reels-calc-montage",
+  "private": true,
+  "type": "module",
+  "description": "Монтаж рилсов эксперта «как добавить к цене 10% налога» кодом на Remotion: 3 стиля + облачный рендер на Vercel Sandbox",
+  "scripts": {
+    "studio": "remotion studio src/calc/index.tsx",
+    "render": "remotion render src/calc/index.tsx",
+    "cloud": "node scripts/cloud-render.mjs src/calc/index.tsx projects/calc out"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.526",
+    "@remotion/cli": "4.0.526",
+    "@remotion/fonts": "4.0.526",
+    "@remotion/renderer": "4.0.526",
+    "@remotion/vercel": "4.0.526",
+    "@vercel/sandbox": "^5.2.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.526"
+  },
+  "devDependencies": {"typescript": "^5.6.0", "@types/react": "^19.0.0"}
+}
