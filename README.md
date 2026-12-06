@@ -29,7 +29,7 @@ npx remotion studio src/calc/index.tsx   # смотреть и править
 ```
 
 Видео не лежат в репозитории (лица людей, лицензии стоков). Положите свои в `public/projects/calc/`:
-`a3678_v2.mp4`, `a3680_v2.mp4`, `a3674_v2.mp4` (нарезанный эксперт с очищенным голосом), `calc_p.mp4` (запись экрана калькулятора), `beat.mp3`, стоки `st_*.mp4`. Звуки `public/sfx/` (`ui-pop.wav`, `ui-soft.wav`, `ui-tap.wav`) необязательны.
+`a3678_v2.mp4`, `a3680_v2.mp4`, `a3674_v2.mp4` (нарезанный эксперт с очищенным голосом), `calc_p.mp4` (запись экрана калькулятора), `beat.mp3`, стоки `st_*.mp4`. Тихие звуки `public/sfx/` (`woosh-air.wav`, `tick-soft.wav`, `pop-warm.wav`, `shimmer.wav`) — любые свои короткие wav с такими именами.
 
 ### Облачный рендер (Vercel Sandbox)
 
