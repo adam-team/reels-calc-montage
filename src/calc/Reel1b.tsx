@@ -1,15 +1,17 @@
 import React from 'react';
 import {AbsoluteFill, Audio, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import D from './r1.json';
-import {chunk, cutStarts, ease, cl, POP, OUT, Word, Map} from './kit';
+import {chunk, cutStarts, ease, cl, POP, OUT, Word, Map, musicVol, CTA_SFX} from './kit';
+export {musicVol, CTA_SFX};
 
 // №1 v2 — лёгкий монтаж по образцу (05.12.2026): эксперт на весь экран в тёплой обработке,
 // сверху маленькая белая подпись + крупное жёлтое слово Oswald с тонким подчёркиванием, аккуратные субтитры Montserrat,
 // вставки настоящего калькулятора и стоковых видео Pexels, заголовок только в начале, в конце призыв «ЦЕНА».
 const R = D as unknown as {words: Word[]; dur: number; segs: number[][]};
-const SPEECH_END = 39.5; // «Подпишитесь на мою страницу…» вырезано — вместо него наш призыв
-const CTA0 = SPEECH_END, CTA_LEN = 6.8;
-export const DUR1B = CTA0 + CTA_LEN;
+// 06.12: эксперт договаривает до конца, призыв выезжает карточкой поверх неё с «Меня зовут…»
+const SPEECH_END = 43.35;
+const CTA0 = 37.6;
+export const DUR1B = SPEECH_END;
 const P = (f: string) => staticFile(`projects/calc/${f}`);
 const Y = '#F7C948', CREAM = '#F2EEE6', INK = '#1d1d1f';
 const OSW = 'Oswald', MON = 'Montserrat';
@@ -27,9 +29,15 @@ const LABELS: [number, number, string, string][] = [
   [17.6, 19.75, 'в итоге', 'минус 200 ₸'],
   [19.75, 22.6, 'а как', 'правильно?'],
   [33.35, 37.6, 'цена с учётом', 'налога'],
-  [37.6, SPEECH_END, 'финансист', 'Сымбат'],
+  [37.6, SPEECH_END + 1, 'финансист', 'Сымбат'],
 ];
-const SFX: [number, string, number][] = [[13.05, 'ui-pop.wav', 0.12], [16.75, 'ui-pop.wav', 0.12], [27.93, 'ui-pop.wav', 0.12], [32.27, 'ui-pop.wav', 0.12], [CTA0, 'ui-soft.wav', 0.15]];
+const SFX: [number, string, number][] = [
+  ...[4.25, 7.25, 19.75, 33.35].map((t) => [t - 0.3, 'woosh-air.wav', 0.07] as [number, string, number]),
+  [10.9, 'tick-soft.wav', 0.16], [22.6, 'tick-soft.wav', 0.16],
+  [13.05, 'tick-soft.wav', 0.18], [16.75, 'tick-soft.wav', 0.18], [27.93, 'tick-soft.wav', 0.18], [32.27, 'shimmer.wav', 0.25],
+  [17.6, 'pop-warm.wav', 0.4],
+  ...CTA_SFX(CTA0),
+];
 
 // подпись в стиле образца
 export const Label: React.FC<{T: number; a: number; b: number; small: string; big: string; top?: number; dark?: boolean}> = ({T, a, b, small, big, top = 330, dark}) => {
@@ -66,7 +74,7 @@ export const Reel1b: React.FC = () => {
   const calc = CALC.some((m) => T >= m.t0 && T < m.t1);
   const stock = STOCK.some(([a, b]) => T >= a && T < b);
   const cta = T >= CTA0;
-  const music = (x: number) => interpolate(x / fps, [0, 0.6, CTA0 - 0.3, CTA0 + 0.4, DUR1B - 1.2, DUR1B], [0, 0.045, 0.045, 0.13, 0.13, 0], cl);
+  const music = musicVol(fps, CTA0, DUR1B);
   // хук
   const h1 = ease(T, 0.1, 0.45), h2 = ease(T, 0.35, 0.75, POP), h3 = ease(T, 0.9, 1.3), hOut = 1 - ease(T, 3.7, 4.1);
   return (
@@ -114,10 +122,8 @@ export const Reel1b: React.FC = () => {
 
       {!cta && <Caps T={T} top={calc ? 1620 : 1270} />}
 
-      {/* призыв в конце — светлая карточка в стиле образца */}
-      {cta && <AbsoluteFill style={{background: CREAM, opacity: ease(T, CTA0, CTA0 + 0.35)}}>
-        <CtaCard T={T - CTA0} />
-      </AbsoluteFill>}
+      {/* призыв — карточка поверх эксперта, пока она договаривает */}
+      {cta && <CtaOverlay T={T - CTA0} />}
     </AbsoluteFill>
   );
 };
@@ -146,4 +152,21 @@ export const CtaCard: React.FC<{T: number; tx?: CtaText}> = ({T, tx = CTA_RU}) =
     <div style={{position: 'absolute', top: 1470, left: 90, right: 90, textAlign: 'center', fontFamily: MON, fontWeight: 600, fontSize: 46, lineHeight: 1.3, color: INK, opacity: a3, transform: `translateY(${(1 - a3) * 20}px)`}}>
       {tx.tail}<br />{tx.pre}<span style={{background: Y, padding: '0 10px', borderRadius: 8, whiteSpace: 'nowrap'}}>{tx.hl}</span>{tx.post ?? ''}</div>
   </>;
+};
+
+// призыв поверх эксперта (06.12): светлая карточка в нижней половине, над интерфейсом Instagram
+export const CtaOverlay: React.FC<{T: number; tx?: CtaText; top?: number}> = ({T, tx = CTA_RU, top = 1100}) => {
+  const a = ease(T, 0, 0.45, OUT), b = ease(T, 0.7, 1.05, POP), c = ease(T, 1.4, 1.8);
+  const pulse = 1 + 0.025 * Math.sin(Math.max(0, T - 1.2) * 4);
+  return <div style={{position: 'absolute', left: 56, right: 56, top, background: 'rgba(242,238,230,.97)', borderRadius: 38, padding: '34px 40px 36px',
+    boxShadow: '0 26px 70px rgba(0,0,0,.45)', textAlign: 'center', opacity: Math.min(1, a * 1.3), transform: `translateY(${(1 - a) * 140}px)`}}>
+    <div style={{fontFamily: OSW, fontWeight: 600, fontSize: tx.qSize ? Math.round(tx.qSize * 0.7) : 50, lineHeight: 1.12, color: INK, textTransform: 'uppercase'}}>{tx.q}</div>
+    <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 26, marginTop: 24, opacity: Math.min(1, b * 1.4)}}>
+      <div style={{fontFamily: MON, fontWeight: 600, fontSize: 36, lineHeight: 1.15, color: INK, textAlign: 'right', maxWidth: 360}}>{tx.write}</div>
+      <div style={{fontFamily: OSW, fontWeight: 700, fontSize: 104, lineHeight: 1, color: INK, background: Y, padding: '8px 34px 14px', borderRadius: 22,
+        transform: `scale(${(0.7 + 0.3 * b) * pulse}) rotate(${-2 * b}deg)`, boxShadow: '0 12px 30px rgba(0,0,0,.15)'}}>{tx.word}</div>
+    </div>
+    <div style={{marginTop: 24, fontFamily: MON, fontWeight: 600, fontSize: 34, lineHeight: 1.3, color: INK, opacity: c, transform: `translateY(${(1 - c) * 14}px)`}}>
+      {tx.tail} {tx.pre}<span style={{background: Y, padding: '0 8px', borderRadius: 8, whiteSpace: 'nowrap'}}>{tx.hl}</span>{tx.post ?? ''}</div>
+  </div>;
 };

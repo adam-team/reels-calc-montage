@@ -2,15 +2,16 @@ import React from 'react';
 import {AbsoluteFill, Audio, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import D from './r3.json';
 import {Subs, cutStarts, ease, cl, POP, OUT, YEL, RED, GRN, IT, Word, Map, fmt} from './kit';
-import {CtaCard} from './Reel1b';
+import {CtaOverlay, musicVol, CTA_SFX} from './Reel1b';
 
 // №3 — СЛОЖНЫЙ монтаж (RU, IMG_3674, эксперт стоя): хук-заголовок, крупные «наезды», красный крест,
 // сцена «как считают многие» графикой (счётчики, столбики «хотели/получили», −200 ₸), эксперт кружком в углу,
 // сцена «как правильно»: телефон с настоящей записью калькулятора + формула по шагам, зелёная галочка, плашка имени, подписка.
 const R = D as unknown as {words: Word[]; dur: number; segs: number[][]};
-const SPEECH_END = 44.35; // «Подпишитесь…» вырезано — вместо него призыв «ЦЕНА»
-const CTA0 = SPEECH_END, CTA_LEN = 6.8;
-export const DUR3 = CTA0 + CTA_LEN;
+// 06.12: эксперт договаривает до конца, призыв выезжает карточкой с «С вами была я…»
+const SPEECH_END = 47.95;
+const CTA0 = 42.35;
+export const DUR3 = SPEECH_END;
 const FACE = {x: 562, y: 653}; // голова в исходном кадре
 const P = (f: string) => staticFile(`projects/calc/${f}`);
 const KEY = /^(неправильно|минус|некорректно|корректно|налог|подпишитесь|90%)/;
@@ -20,7 +21,13 @@ const PHONE: Map[] = [
   {t0: 19.65, t1: 21.07, s0: 17.6, s1: 19.0}, {t0: 21.07, t1: 30.4, s0: 19.0, s1: 21.5}, {t0: 30.4, t1: 32.67, s0: 21.5, s1: 22.05},
   {t0: 32.67, t1: 37.03, s0: 22.05, s1: 26.55}, {t0: 37.03, t1: 38.1, s0: 26.55, s1: 27.6},
 ];
-const SFX: [number, string, number][] = [[9.51, 'ui-pop.wav', 0.1], [14.89, 'ui-pop.wav', 0.1], [25.53, 'ui-pop.wav', 0.1], [32.67, 'ui-pop.wav', 0.1], [37.03, 'ui-pop.wav', 0.1], [CTA0, 'ui-soft.wav', 0.12]];
+const SFX: [number, string, number][] = [
+  [1.3, 'pop-warm.wav', 0.35], [4.45, 'pop-warm.wav', 0.35],
+  [5.25 - 0.3, 'woosh-air.wav', 0.07], [19.65 - 0.3, 'woosh-air.wav', 0.07],
+  [9.51, 'tick-soft.wav', 0.18], [14.89, 'tick-soft.wav', 0.18], [25.53, 'tick-soft.wav', 0.18], [32.67, 'tick-soft.wav', 0.18], [37.03, 'shimmer.wav', 0.25],
+  [17.6, 'pop-warm.wav', 0.4], [38.17, 'pop-warm.wav', 0.35],
+  ...CTA_SFX(CTA0),
+];
 const PUNCH = [0, 3.21, 4.45, 17.43, 18.51, 38.17, 39.23, 41.31, 42.35, 44.43]; // моменты «наезда»
 
 const Dark: React.FC<{glow: string; children?: React.ReactNode}> = ({glow, children}) => (
@@ -121,13 +128,12 @@ export const Reel3: React.FC = () => {
   }
 
   const hook = ease(T, 0.05, 0.4, POP);
-  const nameA = ease(T, 43.1, 43.45, OUT) * (1 - ease(T, SPEECH_END - 0.2, SPEECH_END));
-  const cta = ease(T, 44.4, 44.7, POP);
+  const nameA = ease(T, 43.1, 43.45, OUT);
   // кружок эксперта во время сцен
   const pip = scene ? ease(T, inWrong ? WRONG[0] : RIGHT[0], (inWrong ? WRONG[0] : RIGHT[0]) + 0.4, POP) : 0;
   return (
     <AbsoluteFill style={{background: '#000'}}>
-      <Audio src={P('beat.mp3')} volume={(x) => interpolate(x / fps, [0, 0.5, CTA0 - 0.3, CTA0 + 0.4, DUR3 - 1.2, DUR3], [0, 0.045, 0.045, 0.13, 0.13, 0], cl)} />
+      <Audio src={P('beat.mp3')} volume={musicVol(fps, CTA0, DUR3)} />
       {SFX.map(([t, s, v], i) => <Sequence key={i} from={fr(t)}><Audio src={staticFile(`sfx/${s}`)} volume={v} /></Sequence>)}
 
       <Sequence durationInFrames={fr(SPEECH_END)}><Audio src={P('a3674_v2.mp4')} /></Sequence>
@@ -165,15 +171,15 @@ export const Reel3: React.FC = () => {
         <div style={{fontFamily: IT, fontWeight: 900, fontSize: 52, color: '#fff', marginTop: 14, textShadow: '0 4px 20px rgba(0,0,0,.7)'}}>и налог 10% не съест прибыль</div>
       </div>}
       {/* плашка имени */}
-      {nameA > 0 && <div style={{position: 'absolute', left: 60, top: 1100, opacity: nameA, transform: `translateX(${(1 - nameA) * -80}px)`}}>
+      {nameA > 0 && <div style={{position: 'absolute', left: 60, top: 380, opacity: nameA, transform: `translateX(${(1 - nameA) * -80}px)`}}>
         <div style={{fontFamily: IT, fontWeight: 900, fontSize: 60, color: '#111', background: '#fff', padding: '8px 26px', borderRadius: '14px 14px 14px 0'}}>Сымбат</div>
         <div style={{display: 'inline-block', fontFamily: IT, fontWeight: 800, fontSize: 38, color: '#111', background: YEL, padding: '6px 22px', borderRadius: '0 0 12px 12px'}}>финансист</div>
       </div>}
 
-      {T < SPEECH_END && <Subs T={T} words={R.words.filter((w) => w.t0 < SPEECH_END)} left={scene ? 490 : 50} top={scene ? 1420 : 1330} keyRe={KEY} size={scene ? 66 : 82} max={scene ? 3 : 2} keyColor={YEL} />}
+      {T < CTA0 && <Subs T={T} words={R.words.filter((w) => w.t0 < CTA0)} left={scene ? 490 : 50} top={scene ? 1420 : 1330} keyRe={KEY} size={scene ? 66 : 82} max={scene ? 3 : 2} keyColor={YEL} />}
       {/* в сценах субтитры правее кружка */}
 
-      {T >= CTA0 && <AbsoluteFill style={{background: '#F2EEE6', opacity: ease(T, CTA0, CTA0 + 0.35)}}><CtaCard T={T - CTA0} /></AbsoluteFill>}
+      {T >= CTA0 && <CtaOverlay T={T - CTA0} />}
       {/* прогресс */}
       <div style={{position: 'absolute', top: 0, left: 0, height: 10, width: 1080 * prog, background: YEL}} />
     </AbsoluteFill>

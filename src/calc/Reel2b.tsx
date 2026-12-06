@@ -2,14 +2,15 @@ import React from 'react';
 import {AbsoluteFill, Audio, OffthreadVideo, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import D from './r2.json';
 import {chunk, cutStarts, ease, cl, POP, OUT, Word, Map} from './kit';
-import {CtaCard, CtaText, Label} from './Reel1b';
+import {CtaOverlay, CtaText, Label, musicVol, CTA_SFX} from './Reel1b';
 
 // №2 v2 (KZ) — как №1 v2, но начало по образцу 05.12: крупная фраза на груди с проявлением букв,
 // неоновый объёмный «%» слева, золотая монета ₸ справа, белая карточка-вопрос со стрелкой.
 const R = D as unknown as {words: Word[]; dur: number; segs: number[][]};
-const SPEECH_END = 37.45; // «Менің парақшама тіркеліңіз…» вырезано — вместо него призыв «БАҒА»
-const CTA0 = SPEECH_END, CTA_LEN = 7.2;
-export const DUR2B = CTA0 + CTA_LEN;
+// 06.12: эксперт договаривает до конца, призыв «БАҒА» выезжает карточкой с «Менің есімім…»
+const SPEECH_END = 41.35;
+const CTA0 = 35.75;
+export const DUR2B = SPEECH_END;
 const INTRO = 4.9;
 const P = (f: string) => staticFile(`projects/calc/${f}`);
 const IT = 'Inter Tight', MON = 'Montserrat';
@@ -26,9 +27,16 @@ const LABELS: [number, number, string, string][] = [
   [17.0, 18.5, 'сіз уже', 'минусқа'],
   [18.5, 20.3, 'енді қалай', 'дұрыс?'],
   [31.55, 35.6, 'налогты', 'есепке алып'],
-  [35.7, SPEECH_END, 'финансист', 'Сымбат'],
+  [35.7, SPEECH_END + 1, 'финансист', 'Сымбат'],
 ];
-const SFX: [number, string, number][] = [[1.45, 'ui-soft.wav', 0.1], [13.0, 'ui-pop.wav', 0.12], [16.6, 'ui-pop.wav', 0.12], [27.95, 'ui-pop.wav', 0.12], [31.2, 'ui-pop.wav', 0.12], [CTA0, 'ui-soft.wav', 0.15]];
+const SFX: [number, string, number][] = [
+  [1.0, 'woosh-air.wav', 0.08], [2.25, 'shimmer.wav', 0.22], [3.72, 'pop-warm.wav', 0.4],
+  ...[4.9, 7.1, 18.5, 31.55].map((t) => [t - 0.3, 'woosh-air.wav', 0.07] as [number, string, number]),
+  [9.4, 'tick-soft.wav', 0.16], [22.0, 'tick-soft.wav', 0.16],
+  [13.0, 'tick-soft.wav', 0.18], [16.6, 'tick-soft.wav', 0.18], [27.95, 'tick-soft.wav', 0.18], [31.2, 'shimmer.wav', 0.25],
+  [17.0, 'pop-warm.wav', 0.4],
+  ...CTA_SFX(CTA0),
+];
 
 // призыв — перевод на казахский
 const CTA_KZ: CtaText = {
@@ -114,7 +122,7 @@ export const Reel2b: React.FC = () => {
   const zoom = T < INTRO ? 1.0 + 0.012 * T : (segI % 2 ? 1.07 : 1.0) * (1 + 0.006 * (T - starts[segI]));
   const calc = CALC.some((m) => T >= m.t0 && T < m.t1);
   const cta = T >= CTA0;
-  const music = (x: number) => interpolate(x / fps, [0, 0.6, CTA0 - 0.3, CTA0 + 0.4, DUR2B - 1.2, DUR2B], [0, 0.045, 0.045, 0.13, 0.13, 0], cl);
+  const music = musicVol(fps, CTA0, DUR2B);
   const dim = 1 - ease(T, INTRO - 0.4, INTRO);
   return (
     <AbsoluteFill style={{background: '#000'}}>
@@ -164,9 +172,7 @@ export const Reel2b: React.FC = () => {
 
       {!cta && T >= INTRO && <Caps T={T} top={calc ? 1620 : 1270} />}
 
-      {cta && <AbsoluteFill style={{background: '#F2EEE6', opacity: ease(T, CTA0, CTA0 + 0.35)}}>
-        <CtaCard T={T - CTA0} tx={CTA_KZ} />
-      </AbsoluteFill>}
+      {cta && <CtaOverlay T={T - CTA0} tx={CTA_KZ} />}
     </AbsoluteFill>
   );
 };

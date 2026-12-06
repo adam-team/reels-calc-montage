@@ -87,3 +87,10 @@ export const Subs: React.FC<{T: number; words: Word[]; top: number; keyRe: RegEx
 
 // Видео-вставка с подгонкой скорости: в момент out (сек ролика) показываем src (сек исходника)
 export type Map = {t0: number; t1: number; s0: number; s1: number};
+
+// музыка: тихо под голосом, чуть громче к концу, плавное затухание
+export const musicVol = (fps: number, cta0: number, dur: number) => (x: number) =>
+  interpolate(x / fps, [0, 0.6, cta0, cta0 + 0.5, dur - 1.0, dur], [0, 0.1, 0.1, 0.12, 0.12, 0], cl);
+// звуки призыва: карточка выезжает + щелчок на кодовом слове
+export const CTA_SFX = (t: number): [number, string, number][] => [[t, 'pop-warm.wav', 0.45], [t + 0.75, 'tick-soft.wav', 0.2]];
+
